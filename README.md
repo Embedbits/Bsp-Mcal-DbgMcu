@@ -14,7 +14,38 @@ This README is the landing page and the **specification of the interface** (mast
 own README with everything that is specific to the family: the instances of the device, their settings and the status of
 the implementation.
 
-> **Status: design.** No implementation exists yet, the interface below is a proposal. Stories and branches follow.
+> **Status: STM32C0 implemented (version 0.1.0).** The interface below is implemented for STM32C0 in `DbgMcu_Port.h` /
+> `DbgMcu_Types.h` (branch `Dev/STM32C0`, derived from `Releases/STM32H5`), the registers are accessed only by the private
+> `DbgMcu_Reg.c/h`. Verified: unit tests (Unity + CMock + RegMem, 51 test cases) on all 12 STM32C0 configurations (C011x4/x6,
+> C031x4/x6, C051x6/x8, C071x8/xB, C091xB/xC, C092xB/xC) and a compilation of the module for the six device lines. The
+> integration tests are compiled and linked only, they have not been run on a board (no STM32C0 board available).
+>
+> Notes of the STM32C0 implementation (a difference from the common proposal is marked as *deviation*):
+> - **Registers.** The MCU debug component DBG (RM0490 chapter 30) is at 0x40015800 on all lines: `DBG_IDCODE`, `DBG_CR`
+>   (`DBG_STOP`, `DBG_STANDBY`) and the freeze registers `DBG_APB_FZ1`, `DBG_APB_FZ2`. `DBG_CR` is reset only by a power-on reset.
+> - **Debug support clock (Rcc).** The DBG registers are clocked by RCC `DBGEN`. `DbgMcu_Init` and `DbgMcu_Deinit` enable it
+>   (`Rcc_Set_PeriphActive( RCC_PERIPH_DBGMCU )`) before the first write; the clock is never disabled by the module, so the settings
+>   of an attached debugger stay effective. The DBG has no interrupt, Nvic is not used.
+> - **Identification.** `DbgMcu_Get_DeviceId` (12 bits) and `DbgMcu_Get_RevisionId` (16 bits) read `DBG_IDCODE` without the clock
+>   enable, they work before `DbgMcu_Init`. Known device values are the macros `DBGMCU_DEVICE_ID_xxx` (C011 0x443, C031 0x453,
+>   C051 0x44C, C071 0x493, C091/C092 0x44D, RM0490 Table 178). The revision values are in the errata sheets of the lines and are
+>   not defined by the module (*deviation*).
+> - **Initialization.** Every function except the identification, `DbgMcu_Get_ModuleVersion`, `DbgMcu_Get_DefaultConfig`,
+>   `DbgMcu_Init`, `DbgMcu_Deinit` and `DbgMcu_Task` needs a successful `DbgMcu_Init`. `DbgMcu_Init` checks the whole configuration
+>   before the first write, enables the debug support clock and then writes the complete state of the module: the bits of `DBG_CR`
+>   (Stop, Standby) and the freeze bits of all peripherals of the line (an inactive entry clears the bit), the reserved bits are never
+>   written. Every write is verified by a read-back; on a mismatch the module is deinitialized and an error is returned.
+>   `DbgMcu_Deinit` clears the bits owned by the module (also without a preceding init) and deinitializes the module.
+> - **Low-power debug (*deviation*).** `DBG_CR` has the bits `DBG_STOP` and `DBG_STANDBY` (Standby and Shutdown) only: the core is
+>   clocked in the Sleep mode and the debug connection is kept by the hardware. `DBGMCU_LP_SLEEP` stays in `dbgMcu_LowPower_t`, but
+>   `DbgMcu_Set_LowPowerDebug` and `DbgMcu_Get_LowPowerDebug` return `DBGMCU_REQUEST_ERROR` for it and `DbgMcu_Init` refuses
+>   `LowPowerSleep = DBGMCU_FUNCTION_ACTIVE`, so the example of this README (`LowPowerSleep` active) is not valid on STM32C0.
+> - **Freeze list.** `dbgMcu_Periph_t` has the peripherals of the line only (the items exist if the CMSIS header has the freeze bit):
+>   common items are `IWDG`, `WWDG`, `TIM1`, `TIM3`, `TIM14`, `TIM16`, `TIM17`, `RTC` and `I2C1_TIMEOUT`, `TIM2` exists on C051, C071,
+>   C091, C092 and `TIM15` on C091, C092. The list has 9 items on C011, C031, 10 on C051, C071 and 11 on C091, C092.
+> - **No trace, no debug state (*deviation*).** The Cortex-M0+ has no trace port and the DBG has no status register.
+>   `dbgMcu_TraceMode_t` has `DBGMCU_TRACE_DISABLED` only (the configuration member `TraceMode` keeps it), `DbgMcu_Set_TraceEnable`
+>   and `DbgMcu_Get_DebugState` keep their signatures and always return `DBGMCU_REQUEST_ERROR` (nothing is written).
 
 ---
 
@@ -71,7 +102,8 @@ master.
 
 | Family | Branch | Debug unit | Status |
 |---|---|---|---|
-| STM32H5 | `Dev/STM32H5` | `DBGMCU`: the device and revision identifier, the freeze registers of the AHB1 (GPDMA), APB1 (low and high), APB2 and APB3 peripherals, low-power debug, trace enable, the debug authentication state | planned (first) |
+| STM32H5 | `Dev/STM32H5` | `DBGMCU`: the device and revision identifier, the freeze registers of the AHB1 (GPDMA), APB1 (low and high), APB2 and APB3 peripherals, low-power debug, trace enable, the debug authentication state | implemented (0.1.0) |
+| STM32C0 | `Dev/STM32C0` | `DBG`: the device and revision identifier, the freeze registers `APB_FZ1` / `APB_FZ2`, low-power debug (Stop, Standby), debug support clock `DBGEN` | implemented (0.1.0) |
 | STM32U5 | `Dev/STM32U5` | `DBGMCU` | planned |
 | STM32U3 | `Dev/STM32U3` | `DBGMCU` | planned |
 | STM32G4, STM32L4 | `Dev/STM32G4`, `Dev/STM32L4` | `DBGMCU`: the freeze registers of the APB1 / APB2 peripherals, the low-power debug bits | planned |
