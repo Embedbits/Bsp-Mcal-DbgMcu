@@ -308,11 +308,11 @@ void Ut_DbgMcu_Get_ModuleVersion_ReturnsVersion( void )
  * \brief   DbgMcu_Get_DefaultConfig() fills default configuration.
  *
  * \details Fills the structure with a pattern, reads the default configuration, then calls
- *          the function with NULL.
+ *          the function with DBGMCU_NULL_PTR.
  *
  * \par Expected results
  * - DBGMCU_REQUEST_OK, no low-power debug, trace disabled, no peripheral frozen (every item).
- * - NULL pointer: DBGMCU_REQUEST_ERROR.
+ * - DBGMCU_NULL_PTR pointer: DBGMCU_REQUEST_ERROR.
  */
 void Ut_DbgMcu_Get_DefaultConfig_ReturnsDefaults( void )
 {
@@ -340,7 +340,7 @@ void Ut_DbgMcu_Get_DefaultConfig_ReturnsDefaults( void )
         TEST_ASSERT_EQUAL( DBGMCU_FUNCTION_INACTIVE, config.Freeze[ periphIdx ] );
     }
 
-    TEST_ASSERT_EQUAL( DBGMCU_REQUEST_ERROR, DbgMcu_Get_DefaultConfig( NULL ) );
+    TEST_ASSERT_EQUAL( DBGMCU_REQUEST_ERROR, DbgMcu_Get_DefaultConfig( DBGMCU_NULL_PTR ) );
 }
 
 /* ============================ IDENTIFICATION ============================== */
@@ -353,7 +353,7 @@ void Ut_DbgMcu_Get_DefaultConfig_ReturnsDefaults( void )
  *
  * \par Expected results
  * - DBGMCU_REQUEST_OK, identifier 0x484 (12 bits, the reserved bits 15:12 are not part of it).
- * - NULL pointer: DBGMCU_REQUEST_ERROR.
+ * - DBGMCU_NULL_PTR pointer: DBGMCU_REQUEST_ERROR.
  */
 void Ut_DbgMcu_Get_DeviceId_BeforeInit_DecodesField( void )
 {
@@ -364,7 +364,7 @@ void Ut_DbgMcu_Get_DeviceId_BeforeInit_DecodesField( void )
     TEST_ASSERT_EQUAL( DBGMCU_REQUEST_OK, DbgMcu_Get_DeviceId( &deviceId ) );
     TEST_ASSERT_EQUAL_HEX16( DBGMCU_DEVICE_ID_STM32H562_H563_H573, deviceId );
 
-    TEST_ASSERT_EQUAL( DBGMCU_REQUEST_ERROR, DbgMcu_Get_DeviceId( NULL ) );
+    TEST_ASSERT_EQUAL( DBGMCU_REQUEST_ERROR, DbgMcu_Get_DeviceId( DBGMCU_NULL_PTR ) );
 }
 
 
@@ -402,7 +402,7 @@ void Ut_DbgMcu_Get_DeviceId_OtherValues_DecodesTwelveBits( void )
  *
  * \par Expected results
  * - DBGMCU_REQUEST_OK, revision 0x1007, 0x1001 and 0xFFFF (the 16 bits of the field).
- * - NULL pointer: DBGMCU_REQUEST_ERROR.
+ * - DBGMCU_NULL_PTR pointer: DBGMCU_REQUEST_ERROR.
  */
 void Ut_DbgMcu_Get_RevisionId_BeforeInit_DecodesField( void )
 {
@@ -423,15 +423,15 @@ void Ut_DbgMcu_Get_RevisionId_BeforeInit_DecodesField( void )
     TEST_ASSERT_EQUAL( DBGMCU_REQUEST_OK, DbgMcu_Get_RevisionId( &revisionId ) );
     TEST_ASSERT_EQUAL_HEX16( UT_DBGMCU_REVISION_ID_ALL_BITS, revisionId );
 
-    TEST_ASSERT_EQUAL( DBGMCU_REQUEST_ERROR, DbgMcu_Get_RevisionId( NULL ) );
+    TEST_ASSERT_EQUAL( DBGMCU_REQUEST_ERROR, DbgMcu_Get_RevisionId( DBGMCU_NULL_PTR ) );
 }
 
 /* ============================ INITIALIZATION ============================== */
 
 /**
- * \brief   DbgMcu_Init() with a NULL configuration is refused.
+ * \brief   DbgMcu_Init() with a DBGMCU_NULL_PTR configuration is refused.
  *
- * \details Presets noise to the registers, calls the function with NULL, then tries a function
+ * \details Presets noise to the registers, calls the function with DBGMCU_NULL_PTR, then tries a function
  *          which needs the initialization.
  *
  * \par Expected results
@@ -441,7 +441,7 @@ void Ut_DbgMcu_Init_NullConfig_ReturnsErrorNothingWritten( void )
 {
     UtDbgMcu_Preset_Noise();
 
-    TEST_ASSERT_EQUAL( DBGMCU_REQUEST_ERROR, DbgMcu_Init( NULL ) );
+    TEST_ASSERT_EQUAL( DBGMCU_REQUEST_ERROR, DbgMcu_Init( DBGMCU_NULL_PTR ) );
 
     UtDbgMcu_Check_Noise();
     TEST_ASSERT_EQUAL( DBGMCU_REQUEST_ERROR, DbgMcu_Set_PeriphFreeze( DBGMCU_PERIPH_WWDG, DBGMCU_FUNCTION_ACTIVE ) );
@@ -1033,7 +1033,7 @@ void Ut_DbgMcu_Get_LowPowerDebug_StopAndStandby_ReadsBits( void )
 /**
  * \brief   DbgMcu_Get_LowPowerDebug() refuses the Sleep mode and invalid parameters.
  *
- * \details Reads the Sleep mode, a mode outside of the list and with a NULL pointer after the
+ * \details Reads the Sleep mode, a mode outside of the list and with a DBGMCU_NULL_PTR pointer after the
  *          initialization.
  *
  * \par Expected results
@@ -1051,7 +1051,7 @@ void Ut_DbgMcu_Get_LowPowerDebug_SleepOrInvalid_ReturnsErrorOutputKept( void )
     TEST_ASSERT_EQUAL( DBGMCU_REQUEST_ERROR, DbgMcu_Get_LowPowerDebug( DBGMCU_LP_CNT, &state ) );
     TEST_ASSERT_EQUAL( DBGMCU_FUNCTION_ACTIVE, state );
 
-    TEST_ASSERT_EQUAL( DBGMCU_REQUEST_ERROR, DbgMcu_Get_LowPowerDebug( DBGMCU_LP_STOP, NULL ) );
+    TEST_ASSERT_EQUAL( DBGMCU_REQUEST_ERROR, DbgMcu_Get_LowPowerDebug( DBGMCU_LP_STOP, DBGMCU_NULL_PTR ) );
 }
 
 
@@ -1268,7 +1268,7 @@ void Ut_DbgMcu_Get_PeriphFreeze_EveryPeripheral_ReadsItsBit( void )
 /**
  * \brief   DbgMcu_Get_PeriphFreeze() refuses invalid parameters.
  *
- * \details Reads a peripheral outside of the list and with a NULL pointer after the initialization.
+ * \details Reads a peripheral outside of the list and with a DBGMCU_NULL_PTR pointer after the initialization.
  *
  * \par Expected results
  * - DBGMCU_REQUEST_ERROR for both, the output is not written.
@@ -1282,7 +1282,7 @@ void Ut_DbgMcu_Get_PeriphFreeze_InvalidParameter_ReturnsErrorOutputKept( void )
     TEST_ASSERT_EQUAL( DBGMCU_REQUEST_ERROR, DbgMcu_Get_PeriphFreeze( DBGMCU_PERIPH_CNT, &state ) );
     TEST_ASSERT_EQUAL( DBGMCU_FUNCTION_ACTIVE, state );
 
-    TEST_ASSERT_EQUAL( DBGMCU_REQUEST_ERROR, DbgMcu_Get_PeriphFreeze( DBGMCU_PERIPH_IWDG, NULL ) );
+    TEST_ASSERT_EQUAL( DBGMCU_REQUEST_ERROR, DbgMcu_Get_PeriphFreeze( DBGMCU_PERIPH_IWDG, DBGMCU_NULL_PTR ) );
 }
 
 
@@ -1533,9 +1533,9 @@ void Ut_DbgMcu_Get_DebugState_StatusRegisters_DecodesState( void )
 
 
 /**
- * \brief   DbgMcu_Get_DebugState() refuses a NULL pointer.
+ * \brief   DbgMcu_Get_DebugState() refuses a DBGMCU_NULL_PTR pointer.
  *
- * \details Calls the function with NULL after the initialization.
+ * \details Calls the function with DBGMCU_NULL_PTR after the initialization.
  *
  * \par Expected results
  * - DBGMCU_REQUEST_ERROR.
@@ -1544,7 +1544,7 @@ void Ut_DbgMcu_Get_DebugState_NullPointer_ReturnsError( void )
 {
     UtDbgMcu_Init_Default();
 
-    TEST_ASSERT_EQUAL( DBGMCU_REQUEST_ERROR, DbgMcu_Get_DebugState( NULL ) );
+    TEST_ASSERT_EQUAL( DBGMCU_REQUEST_ERROR, DbgMcu_Get_DebugState( DBGMCU_NULL_PTR ) );
 }
 
 

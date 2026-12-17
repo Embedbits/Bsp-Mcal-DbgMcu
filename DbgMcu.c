@@ -302,12 +302,12 @@ dbgMcu_ModuleVersion_t DbgMcu_Get_ModuleVersion( void )
  * \note  The registers are changed by the software only if the device allows it (debug open,
  *        see the description of the module), otherwise the read-back fails.
  *
- * \pre   Configuration shall be valid: not NULL, states and trace mode in their lists,
+ * \pre   Configuration shall be valid: not DBGMCU_NULL_PTR, states and trace mode in their lists,
  *        \ref dbgMcu_Config_t::LowPowerSleep inactive (STM32H5 has no setting for the Sleep mode);
  *        otherwise \ref DBGMCU_REQUEST_ERROR is returned and nothing is changed. Failure of the
  *        read-back deinitializes the module (\ref DbgMcu_Deinit) and returns \ref DBGMCU_REQUEST_ERROR.
  *
- * \param dbgMcuConfig [in]: Pointer to DBGMCU configuration, see \ref dbgMcu_Config_t. Must not be NULL.
+ * \param dbgMcuConfig [in]: Pointer to DBGMCU configuration, see \ref dbgMcu_Config_t. Must not be DBGMCU_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DBGMCU_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DBGMCU_REQUEST_ERROR.
@@ -393,7 +393,7 @@ void DbgMcu_Task( void )
  * Default configuration: no debug in the low-power modes, trace disabled, no
  * peripheral frozen.
  *
- * \param dbgMcuConfig [out]: Pointer to store default configuration. Must not be NULL.
+ * \param dbgMcuConfig [out]: Pointer to store default configuration. Must not be DBGMCU_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DBGMCU_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DBGMCU_REQUEST_ERROR.
@@ -431,7 +431,7 @@ dbgMcu_RequestState_t DbgMcu_Get_DefaultConfig( dbgMcu_Config_t * const dbgMcuCo
  * The identifier is the field DEV_ID (12 bits) of DBGMCU_IDCODE, see DBGMCU_DEVICE_ID_xxx. The
  * function does not depend on the configuration and can be called before \ref DbgMcu_Init.
  *
- * \param deviceId [out]: Pointer to store the device identifier. Must not be NULL.
+ * \param deviceId [out]: Pointer to store the device identifier. Must not be DBGMCU_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DBGMCU_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DBGMCU_REQUEST_ERROR.
@@ -463,7 +463,7 @@ dbgMcu_RequestState_t DbgMcu_Get_DeviceId( dbgMcu_DeviceId_t * const deviceId )
  * The revision is the field REV_ID (16 bits) of DBGMCU_IDCODE, see DBGMCU_REVISION_ID_xxx. The
  * function does not depend on the configuration and can be called before \ref DbgMcu_Init.
  *
- * \param revisionId [out]: Pointer to store the silicon revision. Must not be NULL.
+ * \param revisionId [out]: Pointer to store the silicon revision. Must not be DBGMCU_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DBGMCU_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DBGMCU_REQUEST_ERROR.
@@ -548,7 +548,7 @@ dbgMcu_RequestState_t DbgMcu_Set_LowPowerDebug( dbgMcu_LowPower_t lowPower, dbgM
  *
  * \param lowPower [in]:  Low-power mode, see \ref dbgMcu_LowPower_t
  * \param state    [out]: Pointer to store the state, \ref DBGMCU_FUNCTION_ACTIVE if the debug connection
- *                        is kept in the mode. Must not be NULL.
+ *                        is kept in the mode. Must not be DBGMCU_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DBGMCU_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DBGMCU_REQUEST_ERROR.
@@ -632,7 +632,7 @@ dbgMcu_RequestState_t DbgMcu_Set_PeriphFreeze( dbgMcu_Periph_t periph, dbgMcu_Fu
  *
  * \param periph [in]:  Peripheral, see \ref dbgMcu_Periph_t
  * \param freeze [out]: Pointer to store the state, \ref DBGMCU_FUNCTION_ACTIVE if the peripheral is
- *                      stopped while the core is halted. Must not be NULL.
+ *                      stopped while the core is halted. Must not be DBGMCU_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DBGMCU_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DBGMCU_REQUEST_ERROR.
@@ -746,7 +746,7 @@ dbgMcu_RequestState_t DbgMcu_Set_TraceEnable( dbgMcu_TraceMode_t traceMode )
  *
  * \pre   The module shall be initialized by \ref DbgMcu_Init.
  *
- * \param debugState [out]: Pointer to store the debug state. Must not be NULL.
+ * \param debugState [out]: Pointer to store the debug state. Must not be DBGMCU_NULL_PTR.
  *
  * \return Function processing state. Returns \ref DBGMCU_REQUEST_OK if request
  *         was processed without problems. Otherwise returns \ref DBGMCU_REQUEST_ERROR.
@@ -861,7 +861,7 @@ static dbgMcu_RequestState_t DbgMcu_Check_FunctionState( dbgMcu_FunctionState_t 
 /**
  * \brief Checks the configuration, no register is accessed.
  *
- * \param dbgMcuConfig [in]: Pointer to DBGMCU configuration, must not be NULL
+ * \param dbgMcuConfig [in]: Pointer to DBGMCU configuration, must not be DBGMCU_NULL_PTR
  *
  * \return Returns \ref DBGMCU_REQUEST_OK for a valid configuration (see \ref DbgMcu_Init).
  *         Otherwise returns \ref DBGMCU_REQUEST_ERROR.
