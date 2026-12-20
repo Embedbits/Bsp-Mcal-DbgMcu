@@ -14,7 +14,84 @@ This README is the landing page and the **specification of the interface** (mast
 own README with everything that is specific to the family: the instances of the device, their settings and the status of
 the implementation.
 
-> **Status: design.** No implementation exists yet, the interface below is a proposal. Stories and branches follow.
+> **Status (STM32H7, branch `Dev/STM32H7`): implemented** - port of the STM32H5 module (version 0.1.0) to every
+> STM32H7 and STM32H7R / STM32H7S line. The module compiles without warnings for the 22 STM32H7 lines, the Cortex-M4 of the 6
+> dual-core lines and the 4 STM32H7R / STM32H7S lines. The unit tests (55 cases, Unity + RegMem) pass on STM32H723, H743, H755,
+> H7A3, H7B3, H7R3 and H7S7. The integration tests (11 cases: identification, freeze and low-power bits against the real
+> registers, the persistence over a system reset) pass on NUCLEO-H7A3ZI-Q and NUCLEO-H755ZI-Q (Cortex-M7); the firmware builds for
+> STM32H723, H743 and H7S3 (NUCLEO-H7S3L8 not on the IT agent, the debug state of STM32H7R / STM32H7S is not run on hardware). The
+> behaviour while the core is halted by a debugger is not part of the automatic tests.
+>
+> Notes of the STM32H7 implementation (a difference from the common proposal is marked as *deviation*):
+> - **Registers.** STM32H7 (RM0433, RM0399, RM0455, RM0468): `DBGMCU_IDC`, `DBGMCU_CR`, the freeze registers `APB3FZ`, `APB1LFZ`,
+>   `APB1HFZ`, `APB2FZ`, `APB4FZ`; the dual-core lines have one set per core (`*FZ1` of the Cortex-M7, `*FZ2` of the Cortex-M4), the module
+>   uses the set of the core it runs on (`CORE_CM4`), the bits are the same. STM32H7R / STM32H7S (RM0477): `DBGMCU_IDCODE`, `DBGMCU_CR`,
+>   `AHB5FZR` (HPDMA1), `AHB1FZR` (GPDMA1), `APB1FZR`, `APB2FZR`, `APB4FZR`, `DBGMCU_SR`, `DBGMCU_DBG_AUTH_ACK`. The registers are reset
+>   only by a power-on reset.
+> - **Identification.** `DBGMCU_DEVICE_ID_xxx`: H742/H743/H750/H753 and H745/H747/H755/H757 0x450, H7A3/H7B0/H7B3 0x480, H72x/H73x 0x483,
+>   H7Rx/H7Sx 0x485. `DBGMCU_REVISION_ID_xxx`: A 0x1000, Z 0x1001, Y 0x1003, X 0x1007 (H7A3 / H7B, `_X_STM32H7A3_H7B`), X 0x2001 (H74x /
+>   H75x, `_X_STM32H74X_H75X`), V 0x2003, B 0x2000 (H7Rx / H7Sx).
+> - **Low-power debug.** The Sleep mode has its own bit on STM32H7 and is supported. The bits of the domain of the core are used (D1 for the
+>   Cortex-M7, D2 for the Cortex-M4) and, for the Stop and the Standby mode, the D3 bit where the CMSIS header of the line has one
+>   (`DBG_STOPD3`, `DBG_STANDBYD3`: STM32H7A3 / H7B, H72x / H73x); a mode is reported active when all its bits are set.
+> - **Trace (*deviation*).** `DBGMCU_CR` has the trace clock (`DBG_TRACECKEN` / `TRACECLKEN`) and the debug clocks of the domains
+>   (`DBG_CKD1EN`, `DBG_CKD3EN` / `DBGCKEN`) only: `DBGMCU_TRACE_ASYNC` sets them all, the trace port width of the synchronous modes is a
+>   setting of the TPIU, `DBGMCU_TRACE_SYNC_1BIT` .. `_4BIT` are refused (`DbgMcu_Set_TraceEnable`, `DbgMcu_Init`).
+> - **Freeze list.** STM32H7: `IWDG` (IWDG1), `WWDG` (WWDG1), `TIM1` .. `TIM8`, `TIM12` .. `TIM17`, `LPTIM1` .. `LPTIM3`, `RTC`,
+>   `I2C1_TIMEOUT` .. `I2C4_TIMEOUT` on every line; `IWDG2`, `WWDG2` (dual-core lines), `TIM23`, `TIM24`, `I2C5_TIMEOUT` (H72x / H73x),
+>   `HRTIM`, `FDCAN` (H74x / H75x), `LPTIM4`, `LPTIM5` (not H7A3 / H7B). STM32H7R / STM32H7S: `IWDG`, `WWDG`, `TIM1` .. `TIM7`, `TIM9`,
+>   `TIM12` .. `TIM17`, `LPTIM1` .. `LPTIM5`, `RTC`, `I2C1_TIMEOUT` .. `I2C3_TIMEOUT`, `GPDMA1_CH0` .. `_CH15`, `HPDMA1_CH0` .. `_CH15`.
+> - **Debug state (*deviation*).** Only STM32H7R / STM32H7S have `DBGMCU_SR` and the authentication mailbox; on the other lines
+>   `DbgMcu_Get_DebugState` returns `DBGMCU_REQUEST_ERROR`.
+> - **Device errata.** ES0392, ES0445, ES0478, ES0491 and ES0596 list no DBGMCU erratum (the RTC alarm while the core is halted is an
+>   erratum of the RTC, the debug authentication timeout of ES0596 one of the debug authentication).
+>
+> Notes of the STM32H5 implementation (kept for the parts the port did not change):
+> - **Registers (STM32H5).** DBGMCU is at 0x44024000 for the software (0xE00E4000 for the debugger) on all 12 lines: `DBGMCU_IDCODE`,
+>   `DBGMCU_CR`, the freeze registers `APB1LFZR` (CMSIS `APB1FZR1`), `APB1HFZR` (`APB1FZR2`), `APB2FZR`, `APB3FZR`, `AHB1FZR`,
+>   `DBGMCU_SR` and `DBGMCU_DBG_AUTH_ACK`. The registers are reset only by a power-on reset, a system reset keeps the freeze
+>   bits and the low-power debug bits.
+> - **No Rcc, no Nvic (*deviation*).** The DBGMCU is clocked all the time (no enable bit in the RCC registers) and has no interrupt, so
+>   the module does not request a clock from the Rcc module and uses no other module. The only dependency is the RAL (CMSIS).
+> - **Identification.** `DbgMcu_Get_DeviceId` (12 bits) and `DbgMcu_Get_RevisionId` (16 bits) read `DBGMCU_IDCODE`, they work before
+>   `DbgMcu_Init`. Known values are the macros `DBGMCU_DEVICE_ID_xxx` (H503 0x474, H523/H533 0x478, H543/H553 0x47C,
+>   H562/H563/H573 0x484, H5Exx/H5Fxx 0x47A) and `DBGMCU_REVISION_ID_xxx` (A 0x1000, Z 0x1001, Y 0x1002, X 0x1007, W 0x100F).
+> - **Initialization.** Every function except the identification, `DbgMcu_Get_ModuleVersion`, `DbgMcu_Get_DefaultConfig`,
+>   `DbgMcu_Init`, `DbgMcu_Deinit` and `DbgMcu_Task` needs a successful `DbgMcu_Init`. `DbgMcu_Init` checks the whole configuration
+>   before the first write and then writes the complete state of the module: the bits of `DBGMCU_CR` (Stop, Standby, trace) and
+>   the freeze bits of all peripherals of the line (an inactive entry clears the bit), the bit `DCRT` and the reserved bits are never
+>   written. Every write is verified by a read-back; on a mismatch the module is deinitialized and an error is returned.
+>   `DbgMcu_Deinit` clears the bits owned by the module (also without a preceding init) and deinitializes the module.
+>   `DbgMcu_Task` has nothing to do.
+> - **Closed devices.** The access of the software to `DBGMCU_CR` and to the freeze registers is ignored on a device with the debug
+>   closed (RM0481, RM0517: accessible after a successful authentication), and the freeze bit of a secure peripheral can not be
+>   changed while the secure invasive debug is disabled. The read-back reports it as `DBGMCU_REQUEST_ERROR`.
+> - **Low-power debug (*deviation*).** `DBGMCU_CR` has the bits `DBG_STOP` and `DBG_STANDBY` only: the core is clocked in the Sleep mode and
+>   the debug connection is kept by the hardware. `DBGMCU_LP_SLEEP` stays in `dbgMcu_LowPower_t`, but `DbgMcu_Set_LowPowerDebug`
+>   and `DbgMcu_Get_LowPowerDebug` return `DBGMCU_REQUEST_ERROR` for it and `DbgMcu_Init` refuses `LowPowerSleep = DBGMCU_FUNCTION_ACTIVE`
+>   (nothing is written), so the example of this README (`LowPowerSleep` active) is not valid on STM32H5. The debug in the Standby mode
+>   disables the IO state retention and the exit from the Standby mode is a system reset.
+> - **Freeze list.** `dbgMcu_Periph_t` has the peripherals of the line only (the items exist if the CMSIS header has the freeze bit, which
+>   follows the reference manuals): common items are `IWDG`, `WWDG`, `TIM1`, `TIM2`, `TIM3`, `TIM6`, `TIM7`, `LPTIM1`, `LPTIM2`, `RTC`,
+>   `I2C1_TIMEOUT`, `I2C2_TIMEOUT`, `I3C1_TIMEOUT` and the channels 0 - 7 of `GPDMA1` and `GPDMA2`. Line specific items: `TIM4`, `TIM5`,
+>   `TIM8`, `TIM12`, `TIM15`, `I2C3_TIMEOUT` (not H503), `TIM13`, `TIM14`, `TIM16`, `TIM17`, `I2C4_TIMEOUT`, `LPTIM3` - `LPTIM6` (H562, H563,
+>   H573, H5Exx, H5Fxx), `I3C2_TIMEOUT` (H503, H523, H533, H543, H553, H5Exx, H5Fxx), `GPDMA1_CH8` - `GPDMA2_CH11` (H5Exx, H5Fxx). The list has
+>   30 items on H503, 36 on H523, H533, H543, H553, 44 on H562, H563, H573 and 53 on H5E4, H5E5, H5F4, H5F5. The note of RM0481 Rev 5
+>   names the I3C2 freeze bit for H543/H553 only, the module follows the CMSIS header and the securable peripheral table (I3C2 is on H523
+>   and H533 too); TIM13 and TIM14 are not on H523 and H533 (datasheet).
+> - **Functions without a signature in the proposal (*deviation*).** The short table lists `DbgMcu_Get_LowPowerDebug`, `DbgMcu_Get_PeriphFreeze` and
+>   `DbgMcu_Set_TraceEnable`, the C block does not declare them. The signatures follow the declared ones:
+>   `DbgMcu_Get_LowPowerDebug( dbgMcu_LowPower_t lowPower, dbgMcu_FunctionState_t * const state )`,
+>   `DbgMcu_Get_PeriphFreeze( dbgMcu_Periph_t periph, dbgMcu_FunctionState_t * const freeze )`,
+>   `DbgMcu_Set_TraceEnable( dbgMcu_TraceMode_t traceMode )`. The trace is a list (`DBGMCU_TRACE_DISABLED`, `_ASYNC`, `_SYNC_1BIT`, `_SYNC_2BIT`,
+>   `_SYNC_4BIT`: the trace clock, the pin enable and the pin assignment of `DBGMCU_CR`) because the pin assignment is a hardware choice; the
+>   configuration member is `TraceMode`.
+> - **Debug state (*deviation*).** `dbgMcu_DebugState_t` is a bit mask of `DBGMCU_DEBUG_STATE_ACCESS_ENABLED` (a debug access port is enabled,
+>   `DBGMCU_SR`), `DBGMCU_DEBUG_STATE_AUTH_HOST_MSG` and `DBGMCU_DEBUG_STATE_AUTH_DEVICE_MSG` (unread message in the debug authentication
+>   mailbox, `DBGMCU_DBG_AUTH_ACK`). The DBGMCU has no indication that a debugger is connected (the enabled port is not a connection),
+>   a bit for it is not offered.
+> - **Trace.** The trace sources and the instrumentation (`Dwt`, `Itm`) stay in the Core module, which still writes the DBGMCU trace bits
+>   itself; the module is not used by it yet.
 
 ---
 
@@ -71,11 +148,11 @@ master.
 
 | Family | Branch | Debug unit | Status |
 |---|---|---|---|
-| STM32H5 | `Dev/STM32H5` | `DBGMCU`: the device and revision identifier, the freeze registers of the AHB1 (GPDMA), APB1 (low and high), APB2 and APB3 peripherals, low-power debug, trace enable, the debug authentication state | planned (first) |
+| STM32H5 | `Dev/STM32H5` | `DBGMCU`: the device and revision identifier, the freeze registers of the AHB1 (GPDMA), APB1 (low and high), APB2 and APB3 peripherals, low-power debug, trace enable, the debug authentication state | implemented (0.1.0) |
 | STM32U5 | `Dev/STM32U5` | `DBGMCU` | planned |
 | STM32U3 | `Dev/STM32U3` | `DBGMCU` | planned |
 | STM32G4, STM32L4 | `Dev/STM32G4`, `Dev/STM32L4` | `DBGMCU`: the freeze registers of the APB1 / APB2 peripherals, the low-power debug bits | planned |
-| STM32H7 | `Dev/STM32H7` | `DBGMCU`: the freeze registers of the domains, the trace and the debug clock of the domains | planned |
+| STM32H7 | `Dev/STM32H7` | `DBGMCU`: the device and revision identifier, the freeze registers of the domains (per core on the dual-core lines; the GPDMA1 / HPDMA1 channels on STM32H7R / STM32H7S), low-power debug per domain, the trace and the debug clocks of the domains, the debug authentication state (STM32H7R / STM32H7S) | implemented (unit tests on 7 lines, integration tests on H7A3 / H755) |
 | STM32F4, STM32F7 | `Dev/STM32F4`, `Dev/STM32F7` | `DBGMCU`: `DBGMCU_CR` (sleep / stop / standby), `APB1_FZ`, `APB2_FZ` | planned |
 
 A function without a meaning in a family stays in the interface, returns `DBGMCU_REQUEST_ERROR` and suppresses the unused
